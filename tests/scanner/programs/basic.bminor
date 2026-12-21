@@ -1,0 +1,13 @@
+
+suma: function integer (a: integer, b: integer) = { return a + b; }
+
+x: integer = 5;
+y: integer = 7;
+
+z: integer = suma(x, y);
+
+print(z);
+
+r = "hello; // bad
+s = 'hello'; // bad
+t = '\n'; // good
