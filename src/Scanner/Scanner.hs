@@ -67,18 +67,24 @@ nextToken ('}':xs) row col = (Right (LocatedToken TkRBrace row col), xs, row, co
 -- Literal string
 nextToken ('"':xs) row col =
     case rest of 
-        ('"':remaining) -> (Right (LocatedToken (TkString name) row col), remaining, row, col + charsRead)
-        _ -> (Left (LexError "Quotation not closed (string)." row col), xs, row, col + 1)
-    where (name, rest) = span (\x -> x /= '"') xs
-          charsRead = 2 + length name
+        ('"':remaining) -> (Right (LocatedToken (TkString name) row col), remaining, row, col + charsRead + 1)
+        _ -> (Left (LexError "Quotation not closed (string)." row col), rest, row, col + charsRead)
+    -- Stops on next ", new line or EOF
+    where (name, rest) = span (\x -> x /= '"' && x /= '\n') xs
+          charsRead = 1 + length name
 
 -- Literal char (including '\n')
 nextToken ('\'':xs) row col =
-    case xs of
-        ('\\':'n':'\'':rest) -> (Right (LocatedToken (TkChar '\n') row col), rest, row, col + 4)
-        ('\\':_:_) -> (Left (LexError "Invalid escape sequence." row col), xs, row, col + 1)
-        (a:'\'':rest) -> (Right (LocatedToken (TkChar a) row col), rest, row, col + 3)
-        _ -> (Left (LexError "Invalid character literal." row col), xs, row, col + 1)
+
+    case rest of 
+        ('\'':remaining)
+            | length name == 1 -> (Right (LocatedToken (TkChar (last name)) row col), remaining, row, col + charsRead + 1)
+            | name == "\\n" -> (Right (LocatedToken (TkChar '\n') row col), remaining, row, col + charsRead + 1)
+            | otherwise -> (Left (LexError ("Invalid character literal: " ++ name) row col), remaining, row, col + charsRead + 1)
+        _ -> (Left (LexError "Quotation not closed (char)." row col), rest, row, col + charsRead)
+    -- Stops on next ", new line or EOF
+    where (name, rest) = span (\x -> x /= '\'' && x /= '\n') xs
+          charsRead = 1 + length name
 
 -- Other symbols
 nextToken (c:xs) row col
