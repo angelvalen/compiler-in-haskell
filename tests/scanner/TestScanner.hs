@@ -53,7 +53,7 @@ testWhitespace =
 
 
 testIdentifiers :: IO ()
-testIdentifiers =
+testIdentifiers = do
     assertEqual "Identifiers"
         [ 
             TkIdentifier "abc",
@@ -62,6 +62,9 @@ testIdentifiers =
             TkEOF
         ]
         (getTokensType "abc abc123 a_b")
+    assertEqual "Reject unicode"
+        [LexError "Unexpected character: ñ" 1 2]
+        (snd (scan "añb"))
 
 
 testKeywords :: IO ()

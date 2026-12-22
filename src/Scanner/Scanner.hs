@@ -2,8 +2,16 @@ module Scanner.Scanner where
 
 
 import Scanner.Token
-import Data.Char (isAsciiLower, isAlphaNum, isDigit)
+import Data.Char (isAsciiLower, isDigit)
 
+
+isIdentifierChar :: Char -> Bool
+isIdentifierChar c =
+    ('a' <= c && c <= 'z') ||
+    ('A' <= c && c <= 'Z') ||
+    ('0' <= c && c <= '9') ||
+    c == '_'
+    
 
 scan :: String -> ([LocatedToken], [LexError])
 scan source = scanTokens source 1 1
@@ -100,7 +108,7 @@ nextToken (c:xs) row col
     -- Identifier or keyword
     | isAsciiLower(c) =
 
-        let (name, rest) = span (\x -> isAlphaNum x || x == '_') (c:xs)
+        let (name, rest) = span isIdentifierChar (c:xs)
             charsRead = length name
         in case lookup name keywords of
             Just token -> (Right (LocatedToken token row col), rest, row, col + charsRead)
