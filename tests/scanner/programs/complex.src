@@ -1,0 +1,47 @@
+// Function 
+factorial: function integer (n: integer) = {
+    if (n <= 1) {
+        return 1;
+    }
+    return n * factorial(n - 1);
+}
+
+// Array declaration
+numbers: array [5] integer = {0, 1, 2, 3, 4, 5}
+matrix: array [4] array [4] integer;
+
+// Variable declarations
+i: integer = 0;
+sum: integer = 0;
+result: integer = 1;
+
+// Loop and arithmetic operators
+for (i = 0; i < 5; i++) {
+    numbers[i] = i * 2 + 1;
+    sum = sum + numbers[i];
+}
+
+while (i < 10) {
+    i++;
+}
+
+// Boolean expressions and conditionals
+if (sum >= 10 && !(sum == 25)) {
+    result = factorial(5);
+} else {
+    result = 0;
+}
+
+// Other operators
+x: integer = 10 % 3;
+y: integer = 2 ^ 3;
+z: integer = x / y;
+
+// Character and string literals
+letter: char = 'a';
+newline: char = '\n';
+message: string = "Hello, world!";
+
+print(result);
+print(sum);
+print(message);
