@@ -1,0 +1,125 @@
+
+The language grammar written in LL(1) form.
+
+PROGRAMS AND DECLARATIONS
+=========================
+
+program = { declaration } ;
+
+declaration = identifier ":" declaration-body ;
+
+declaration-body = variable-declaration-body
+                 | function-declaration-body ;
+
+variable-declaration-body = type
+                            [ "=" initializer ] ";" ;
+
+function-declaration-body = "function" return-type
+                            "(" [ parameter-list ] ")"
+                            ( "=" block | ";" ) ;
+
+initializer = expression
+            | array-initializer ;
+
+array-initializer = "{"
+                    [ initializer { "," initializer } ]
+                    "}" ;
+
+parameter-list = parameter { "," parameter } ;
+
+parameter = identifier ":" parameter-type ;
+
+
+TYPES
+=====
+
+type = primitive-type
+     | array-type ;
+
+primitive-type = "integer"
+               | "boolean"
+               | "char"
+               | "string" ;
+
+return-type = primitive-type
+            | "void" ;
+
+array-type = "array" "[" expression "]" type ;
+
+parameter-type = primitive-type
+               | "array" "[" "]" type ;
+
+
+STATEMENTS
+==========
+
+statement = id-statement
+          | if-statement
+          | for-statement
+          | print-statement
+          | return-statement
+          | block ;
+
+id-statement = identifier id-statement-rest ;
+
+id-statement-rest = ":" variable-declaration-body
+                  | postfix-tail [ "=" expression ] ";" ;
+
+postfix-tail = { call-suffix | index-suffix } [ "++" | "--" ] ;
+
+if-statement = "if" "(" expression ")" block
+               [ "else" block ] ;
+
+for-statement = "for" "(" [ expression ] ";"
+                          [ expression ] ";"
+                          [ expression ] ")"
+                block ;
+
+print-statement = "print" expression
+                  { "," expression } ";" ;
+
+return-statement = "return" [ expression ] ";" ;
+
+block = "{" { statement } "}" ;
+
+
+EXPRESSIONS
+===========
+
+expression = assignment ;
+
+assignment = logical-or [ "=" assignment ] ;
+
+logical-or = logical-and { "||" logical-and } ;
+
+logical-and = equality { "&&" equality } ;
+
+equality = relational [ ( "==" | "!=" ) relational ] ;
+
+relational = additive [ ( "<" | "<=" | ">" | ">=" ) additive ] ;
+
+additive = multiplicative { ( "+" | "-" ) multiplicative } ;
+
+multiplicative = exponentiation
+                 { ( "*" | "/" | "%" ) exponentiation } ;
+
+exponentiation = unary [ "^" exponentiation ] ;
+
+unary = ( "-" | "!" ) unary
+      | postfix ;
+
+postfix = primary postfix-tail ;
+
+call-suffix = "(" [ argument-list ] ")" ;
+
+index-suffix = "[" expression "]" ;
+
+argument-list = expression { "," expression } ;
+
+primary = identifier
+        | integer-literal
+        | boolean-literal
+        | char-literal
+        | string-literal
+        | "(" expression ")" ;
+
