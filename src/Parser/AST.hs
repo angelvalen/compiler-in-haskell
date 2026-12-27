@@ -11,23 +11,23 @@ type Program = [Located Declaration]
 -- Declarations
 
 data Declaration
-    = VariableDecl (Located String) (Located Type) (Maybe (Located Initializer))
-    | FunctionDecl (Located String) (Located ReturnType) [Located Parameter] (Maybe (Located Block))
+    = VariableDecl String Type (Maybe Initializer)
+    | FunctionDecl String ReturnType [Parameter] (Maybe Block)
 
 data Initializer
-    = ExprInitializer (Located Expression)
-    | ArrayInitializer [Located Initializer]
+    = ExprInitializer Expression
+    | ArrayInitializer [Initializer]
 
 data Parameter
-    = PrimitiveParam (Located String) (Located PrimitiveType)
-    | ArrayParam (Located String) (Located Type)
+    = PrimitiveParam String PrimitiveType
+    | ArrayParam String Type
 
 
 -- Types
 
 data Type
-    = Primitive (Located PrimitiveType)
-    | ArrayType (Located Expression) (Located Type)
+    = Primitive PrimitiveType
+    | ArrayType Expression Type
 
 data PrimitiveType
     = IntegerType
@@ -36,23 +36,23 @@ data PrimitiveType
     | StringType
 
 data ReturnType
-    = PrimitiveReturnType (Located PrimitiveType)
+    = PrimitiveReturnType PrimitiveType
     | VoidType
 
 
 -- Statements
 
 data Statement
-    = DeclStatement (Located Declaration)
-    | ExprStatement (Located Expression)
-    | IfStatement (Located Expression) (Located Block) (Maybe (Located Block))
-    | ForStatement (Maybe (Located Expression))
-                   (Maybe (Located Expression))
-                   (Maybe (Located Expression))
-                   (Located Block)
-    | PrintStatement [Located Expression]
-    | ReturnStatement (Maybe (Located Expression))
-    | BlockStatement (Located Block)
+    = DeclStatement Declaration
+    | ExprStatement Expression
+    | IfStatement Expression Block (Maybe Block)
+    | ForStatement (Maybe Expression)
+                   (Maybe Expression)
+                   (Maybe Expression)
+                   Block
+    | PrintStatement [Expression]
+    | ReturnStatement (Maybe Expression)
+    | BlockStatement Block
 
 data Block = Block [Located Statement]
 
@@ -60,12 +60,12 @@ data Block = Block [Located Statement]
 -- Expressions
 
 data Expression
-    = Assignment (Located Expression) (Located Expression)
-    | BinaryExpression BinaryOperator (Located Expression) (Located Expression)
-    | UnaryExpression UnaryOperator (Located Expression)
-    | PostfixExpression PostfixOperator (Located Expression)
-    | FunctionCall (Located Expression) [Located Expression]
-    | ArrayIndexing (Located Expression) (Located Expression)
+    = Assignment Expression Expression
+    | BinaryExpression BinaryOperator Expression Expression
+    | UnaryExpression UnaryOperator Expression
+    | PostfixExpression PostfixOperator Expression
+    | FunctionCall Expression [Expression]
+    | ArrayIndexing Expression Expression
     | IntegerLiteral Int
     | BooleanLiteral Bool
     | CharLiteral Char
