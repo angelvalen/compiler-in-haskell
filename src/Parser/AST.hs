@@ -5,7 +5,7 @@ data Located a = Located a Int Int
     deriving (Show)
 
 
-type Program = [Located Declaration]
+data Program = Program [Located Declaration]
 
 
 -- Declarations
