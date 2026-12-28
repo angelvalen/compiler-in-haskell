@@ -1,5 +1,6 @@
 
-The language grammar written in LL(1) form.
+The language grammar in LL(2) form. 
+It is LL(1) except for one decision, in statement.
 
 PROGRAMS AND DECLARATIONS
 =========================
@@ -53,19 +54,20 @@ parameter-type = primitive-type
 STATEMENTS
 ==========
 
-statement = id-statement
+(* The only decision that needs two tokens: an identifier followed by ":"
+   starts a declaration-statement, otherwise an expression-statement. *)
+
+statement = declaration-statement
+          | expression-statement
           | if-statement
           | for-statement
           | print-statement
           | return-statement
           | block ;
 
-id-statement = identifier id-statement-rest ;
+declaration-statement = identifier ":" variable-declaration-body ;
 
-id-statement-rest = ":" variable-declaration-body
-                  | postfix-tail [ "=" expression ] ";" ;
-
-postfix-tail = { call-suffix | index-suffix } [ "++" | "--" ] ;
+expression-statement = expression ";" ;
 
 if-statement = "if" "(" expression ")" block
                [ "else" block ] ;
@@ -109,6 +111,8 @@ unary = ( "-" | "!" ) unary
       | postfix ;
 
 postfix = primary postfix-tail ;
+
+postfix-tail = { call-suffix | index-suffix } [ "++" | "--" ] ;
 
 call-suffix = "(" [ argument-list ] ")" ;
 
