@@ -8,29 +8,14 @@ import Scanner.Token
 
 parse :: [LocatedToken] -> (Program, [ParseError])
 parse tokens =
-    let (ast, (_, errors)) = parseProgram (tokens, [])
+    let (Just ast, (_, errors)) = parseProgram (tokens, [])
     in  (ast, reverse (errors))
+    
 
-
-parseProgram :: ParserState -> (Program, ParserState)
-parseProgram (tokens, errors) =
-
-    case tokens of
-        -- Base cases
-        [] -> ([], ([], ParseError "Expected EOF." 0 0 : errors))
-        (LocatedToken TkEOF _ _ : _) -> ([], ([], errors))
-
-        (LocatedToken _ line col : _) ->
-            let (maybeDecl, (rest, errors1)) = parseDeclaration (tokens, errors)
-            in case maybeDecl of
-
-                -- Recover from error
-                Nothing -> parseProgram (readUntil TkSemicolon rest, errors1)
-                
-                -- Parse next declarations
-                Just decl -> 
-                    let (decls, finalState) = parseProgram (rest, errors1)
-                    in (Located decl line col : decls, finalState)
+parseProgram :: Parser Program
+parseProgram state0 = 
+    parseContiguousLocated parseDeclaration skipDeclaration (==TkEOF) state0 `andThen` \decls state1 ->
+    result (Program decls) state1
 
 
 -- Declarations
@@ -55,7 +40,7 @@ parseDeclarationBody name state
 parseVariable :: String -> Parser Declaration
 parseVariable name state0 =
     parseType state0 `andThen` \varType state1 ->
-    optionalAfter TkSemicolon parseInitializer state1 `andThen` \initial state2 ->
+    optionalAfter TkAssign parseInitializer state1 `andThen` \initial state2 ->
     eat TkSemicolon state2 $ \state3 ->
     result (VariableDecl name varType initial) state3
 
@@ -127,6 +112,7 @@ parseArrayInit state0 =
     eat TkRBrace state2 $ \state3 ->
     result (ArrayInitializer inits) state3
 
+
 -- Types
 
 parseType :: Parser Type
@@ -164,3 +150,137 @@ parseReturnType state0
 
 
 -- Statements
+
+parseStatement :: Parser Statement
+parseStatement state0
+    | nextIs (TkIdentifier "") state0 = 
+        parseIdentifier state0 `andThen` \name state1 ->
+        parseIdStatementRest name state1 
+    | nextIs TkIf state0 = parseIfStatement (advance state0)
+    | nextIs TkFor state0 = parseForStatement (advance state0)
+    | nextIs TkPrint state0 = parsePrintStatement (advance state0)
+    | nextIs TkReturn state0 = parseReturnStatement (advance state0)
+    | nextIs TkLBrace state0 = parseBlockStatement state0 
+    | otherwise = errorResult "Expected an statement" state0
+
+
+parseIdStatementRest :: String -> Parser Statement
+parseIdStatementRest name state0 
+
+    -- Local variable declaration
+    | nextIs TkColon state0 =
+        eat TkColon state0 $ \state1 ->
+        parseVariable name state1 `andThen` \decl state2 ->
+        result (DeclStatement decl) state2
+    
+    -- Expression as statement
+    | otherwise = undefined
+        -- VUELVO CUANDO SEPA COMO PARSEO LAS EXPR
+
+
+parseIfStatement :: Parser Statement
+parseIfStatement state0 =
+    eat TkLParenthesis state0 $ \state1 ->
+    parseExpression state1 `andThen` \expr state2 ->
+    eat TkRParenthesis state2 $ \state3 ->
+    parseBlock state3 `andThen` \block state4 ->
+    optionalAfter TkElse parseBlock state4 `andThen` \elseBlock state5 ->
+    result (IfStatement expr block elseBlock) state5
+    
+
+parseForStatement :: Parser Statement
+parseForStatement state0 =
+    eat TkLParenthesis state0 $ \state1 ->
+    optionalUnless TkSemicolon parseExpression state1 `andThen` \expr1 state2 ->
+    eat TkSemicolon state2 $ \state3 ->
+    optionalUnless TkSemicolon parseExpression state3 `andThen` \expr2 state4 ->
+    eat TkSemicolon state4 $ \state5 ->
+    optionalUnless TkRParenthesis parseExpression state5 `andThen` \expr3 state6 ->
+    eat TkRParenthesis state6 $ \state7 ->
+    parseBlock state7 `andThen` \block state8 ->
+    result (ForStatement expr1 expr2 expr3 block) state8
+ 
+
+
+parsePrintStatement :: Parser Statement
+parsePrintStatement state0 =  
+    parseList TkComma TkSemicolon parseExpression state0 `andThen` \exprs state1 ->
+    eat TkSemicolon state1 $ \state2 ->
+    result (PrintStatement exprs) state2
+    
+
+parseReturnStatement :: Parser Statement
+parseReturnStatement state0 = 
+    optionalUnless TkSemicolon parseExpression state0 `andThen` \expr state1 ->
+    eat TkSemicolon state1 $ \state2 ->
+    result (ReturnStatement expr) state2
+
+
+parseBlockStatement :: Parser Statement
+parseBlockStatement state0 =
+    parseBlock state0 `andThen` \block state1 ->
+    result (BlockStatement block) state1
+
+
+parseBlock :: Parser Block
+parseBlock state0 = 
+    eat TkLBrace state0 $ \state1 ->
+    parseContiguousLocated parseStatement skipStatement (==TkRBrace) state1 `andThen` \stmts state2 ->
+    eat TkRBrace state2 $ \state3 ->
+    result (Block stmts) state3
+
+
+-- Expressions
+parseExpression :: Parser Expression
+parseExpression = parseAssignment
+
+parseAssignment :: Parser Expression
+parseAssignment = undefined
+
+parseLogicalOr :: Parser Expression
+parseLogicalOr = undefined
+
+parseLogicalAnd :: Parser Expression
+parseLogicalAnd = undefined
+
+parseEquality :: Parser Expression
+parseEquality = undefined
+
+parseRelational :: Parser Expression
+parseRelational = undefined
+
+parseAdd :: Parser Expression
+parseAdd = undefined
+
+parseMult :: Parser Expression
+parseMult = undefined
+
+parseExp :: Parser Expression
+parseExp = undefined
+
+parseUnary :: Parser Expression
+parseUnary = undefined
+
+parsePostfix :: Parser Expression
+parsePostfix = undefined
+
+parsePostfixTail :: Expression -> Parser Expression
+parsePostfixTail = undefined
+
+parseCallSuffix :: Expression -> Parser Expression
+parseCallSuffix = undefined
+
+parseIndexSuffix :: Expression -> Parser Expression
+parseIndexSuffix = undefined
+
+parseArgumentList :: Parser [Expression]
+parseArgumentList = undefined
+
+parsePrimary :: Parser Expression
+parsePrimary = undefined
+
+
+parseIdentifier :: Parser String
+parseIdentifier (LocatedToken (TkIdentifier name) _ _ : rest, errors) =
+    (Just name, (rest, errors))
+parseIdentifier state = errorResult "Expected an identifier" state
