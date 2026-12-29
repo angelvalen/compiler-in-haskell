@@ -1,0 +1,21 @@
+// Valid code before errors
+x: integer = 10;
+
+// Unexpected character
+a: integer = 5 @ 3;
+
+// Invalid identifier
+Invalid: integer = 5;
+
+// Unterminated string
+message: string = "hello;
+
+// Invalid character literal
+letter: char = 'abc';
+
+// Invalid escape sequence
+newline: char = '\t';
+
+// Valid code after errors
+result: integer = x + 5;
+print(result);
