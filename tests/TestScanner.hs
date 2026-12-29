@@ -74,7 +74,6 @@ testKeywords =
             TkIf,
             TkElse,
             TkFor,
-            TkWhile,
             TkReturn,
             TkPrint,
             TkIntegerType,
@@ -88,7 +87,7 @@ testKeywords =
             TkBoolean False,
             TkEOF
         ]
-        (getTokensType "if else for while return print integer boolean char string array function void true false")
+        (getTokensType "if else for return print integer boolean char string array function void true false")
 
 
 testIntegers :: IO ()

@@ -11,7 +11,6 @@ data Token
     = TkIf
     | TkElse
     | TkFor
-    | TkWhile
     | TkReturn
     | TkPrint
     
@@ -77,7 +76,6 @@ keywords = [
     ("if", TkIf),
     ("else", TkElse),
     ("for", TkFor),
-    ("while", TkWhile),
     ("return", TkReturn),
     ("print", TkPrint),
 
