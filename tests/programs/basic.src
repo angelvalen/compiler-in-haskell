@@ -1,0 +1,16 @@
+// Simple valid program
+limit: integer = 5;
+
+main: function integer () = {
+    i: integer;
+    sum: integer = 0;
+    for (i = 1; i <= limit; i++) {
+        sum = sum + i;
+    }
+    if (sum > 10) {
+        print "sum: ", sum, "\n";
+    } else {
+        print "small\n";
+    }
+    return 0;
+}
