@@ -5,6 +5,7 @@ import Scanner.Token
 import Parser.AST
 
 data ParseError = ParseError String Int Int
+    deriving (Show)
 
 type ParserState = ([LocatedToken], [ParseError])
 
@@ -176,3 +177,31 @@ skip depth (LocatedToken t line col : rest)
 dropSemicolon :: [LocatedToken] -> [LocatedToken]
 dropSemicolon (LocatedToken TkSemicolon _ _ : rest) = rest
 dropSemicolon tokens = tokens
+
+
+nextToken :: ParserState -> Token
+nextToken ([], _) = error "Tokens cant be empty"
+nextToken ((LocatedToken t _ _):_, _) = t
+
+
+parseOptionalBinary :: Expression -> [(Token, BinaryOperator)] -> Parser Expression -> Parser Expression
+parseOptionalBinary left operators parser state0 =
+    case lookup (nextToken state0) operators of
+        Nothing -> result left state0
+        Just op ->
+            parser (advance state0) `andThen` \right state1 ->
+            result (BinaryExpression op left right) state1
+
+
+parseRepeatedBinary :: Expression -> [(Token, BinaryOperator)] -> Parser Expression -> Parser Expression
+parseRepeatedBinary left operators parser state0 =
+    case lookup (nextToken state0) operators of
+        Nothing -> result left state0
+        Just op ->
+            parser (advance state0) `andThen` \right state1 ->
+            parseRepeatedBinary (BinaryExpression op left right) operators parser state1
+
+
+isDeclaration :: ParserState -> Bool
+isDeclaration (LocatedToken (TkIdentifier _) _ _ : LocatedToken TkColon _ _ : _, _) = True
+isDeclaration _ = False

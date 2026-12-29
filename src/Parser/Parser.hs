@@ -153,29 +153,28 @@ parseReturnType state0
 
 parseStatement :: Parser Statement
 parseStatement state0
-    | nextIs (TkIdentifier "") state0 = 
-        parseIdentifier state0 `andThen` \name state1 ->
-        parseIdStatementRest name state1 
+    | isDeclaration state0 = parseDeclarationStatement state0
     | nextIs TkIf state0 = parseIfStatement (advance state0)
     | nextIs TkFor state0 = parseForStatement (advance state0)
     | nextIs TkPrint state0 = parsePrintStatement (advance state0)
     | nextIs TkReturn state0 = parseReturnStatement (advance state0)
     | nextIs TkLBrace state0 = parseBlockStatement state0 
-    | otherwise = errorResult "Expected an statement" state0
+    | otherwise = parseExpressionStatement state0
 
 
-parseIdStatementRest :: String -> Parser Statement
-parseIdStatementRest name state0 
+parseDeclarationStatement :: Parser Statement
+parseDeclarationStatement state0 =
+    parseIdentifier state0 `andThen` \name state1 ->
+    eat TkColon state1 $ \state2 ->
+    parseVariable name state2 `andThen` \decl state3 ->
+    result (DeclStatement decl) state3
 
-    -- Local variable declaration
-    | nextIs TkColon state0 =
-        eat TkColon state0 $ \state1 ->
-        parseVariable name state1 `andThen` \decl state2 ->
-        result (DeclStatement decl) state2
-    
-    -- Expression as statement
-    | otherwise = undefined
-        -- VUELVO CUANDO SEPA COMO PARSEO LAS EXPR
+
+parseExpressionStatement :: Parser Statement
+parseExpressionStatement state0 =
+    parseExpression state0 `andThen` \expr state1 ->
+    eat TkSemicolon state1 $ \state2 ->
+    result (ExprStatement expr) state2
 
 
 parseIfStatement :: Parser Statement
@@ -235,49 +234,135 @@ parseExpression :: Parser Expression
 parseExpression = parseAssignment
 
 parseAssignment :: Parser Expression
-parseAssignment = undefined
+parseAssignment state0 = 
+    parseLogicalOr state0 `andThen` \left state1 ->
+    optionalAfter TkAssign parseAssignment state1 `andThen` \value state2 ->
+    case value of
+        Nothing -> result left state2
+        Just right -> result (Assignment left right) state2
+
 
 parseLogicalOr :: Parser Expression
-parseLogicalOr = undefined
+parseLogicalOr state0 = 
+    parseLogicalAnd state0 `andThen` \left state1 ->
+    parseRepeatedBinary left [(TkOr, Or)] parseLogicalAnd state1
+
 
 parseLogicalAnd :: Parser Expression
-parseLogicalAnd = undefined
+parseLogicalAnd state0 = 
+    parseEquality state0 `andThen` \left state1 ->
+    parseRepeatedBinary left [(TkAnd, And)] parseEquality state1
+
 
 parseEquality :: Parser Expression
-parseEquality = undefined
+parseEquality state0 =
+    parseRelational state0 `andThen` \left state1 ->
+    parseOptionalBinary left [(TkEqual, Equal), (TkNotEqual, NotEqual)] parseRelational state1
+
 
 parseRelational :: Parser Expression
-parseRelational = undefined
+parseRelational state0 =
+    parseAdd state0 `andThen` \left state1 ->
+    parseOptionalBinary left [
+        (TkLessThan, LessThan), 
+        (TkLessEqual, LessEqual), 
+        (TkGreaterThan, GreaterThan), 
+        (TkGreaterEqual, GreaterEqual)
+        ] parseAdd state1
+
 
 parseAdd :: Parser Expression
-parseAdd = undefined
+parseAdd state0 =
+    parseMult state0 `andThen` \left state1 ->
+    parseRepeatedBinary left [(TkPlus, Plus), (TkMinus, Minus)] parseMult state1
+
 
 parseMult :: Parser Expression
-parseMult = undefined
+parseMult state0 =
+    parseExp state0 `andThen` \left state1 ->
+    parseRepeatedBinary left [
+        (TkMult, Mult),
+        (TkDiv, Div),
+        (TkMod, Mod)
+        ] parseExp state1
+
 
 parseExp :: Parser Expression
-parseExp = undefined
+parseExp state0 =
+    parseUnary state0 `andThen` \left state1 ->
+    parseOptionalBinary left [(TkExp, Exp)] parseExp state1
+
 
 parseUnary :: Parser Expression
-parseUnary = undefined
+parseUnary state0
+    | nextIs TkMinus state0 = 
+        parseUnary (advance state0) `andThen` \expr state1 ->
+        result (UnaryExpression Negative expr) state1
+    | nextIs TkNot state0 = 
+        parseUnary (advance state0) `andThen` \expr state1 ->
+        result (UnaryExpression Not expr) state1
+    | otherwise = parsePostfix state0
+    
 
 parsePostfix :: Parser Expression
-parsePostfix = undefined
+parsePostfix state0 = 
+    parsePrimary state0 `andThen` \prim state1 ->
+    parsePostfixTail prim state1
+
 
 parsePostfixTail :: Expression -> Parser Expression
-parsePostfixTail = undefined
+parsePostfixTail expr state0 
+    | nextIs TkLParenthesis state0 = 
+        parseCallSuffix expr state0 `andThen` \expr1 state1 ->
+        parsePostfixTail expr1 state1
+    | nextIs TkLBracket state0 =
+        parseIndexSuffix expr state0 `andThen` \expr1 state1 ->
+        parsePostfixTail expr1 state1
+    | nextIs TkIncrement state0 = 
+        result (PostfixExpression Increment expr) (advance state0)
+    | nextIs TkDecrement state0 = 
+        result (PostfixExpression Decrement expr) (advance state0)
+    | otherwise = result expr state0
+
 
 parseCallSuffix :: Expression -> Parser Expression
-parseCallSuffix = undefined
+parseCallSuffix expr state0 =
+    eat TkLParenthesis state0 $ \state1 ->
+    parseArgumentList state1 `andThen` \args state2 ->
+    eat TkRParenthesis state2 $ \state3 ->
+    result (FunctionCall expr args) state3
+
 
 parseIndexSuffix :: Expression -> Parser Expression
-parseIndexSuffix = undefined
+parseIndexSuffix expr state0 =
+    eat TkLBracket state0 $ \state1 ->
+    parseExpression state1 `andThen` \expr1 state2 ->
+    eat TkRBracket state2 $ \state3 ->
+    result (ArrayIndexing expr expr1) state3
+
 
 parseArgumentList :: Parser [Expression]
-parseArgumentList = undefined
+parseArgumentList state = 
+    parseList TkComma TkRParenthesis parseExpression state
+
 
 parsePrimary :: Parser Expression
-parsePrimary = undefined
+parsePrimary state0
+    | nextIs (TkIdentifier "") state0 = 
+        parseIdentifier state0 `andThen` \name state1 ->
+        result (Variable name) state1
+    | nextIs TkLParenthesis state0 =
+        eat TkLParenthesis state0 $ \state1 ->
+        parseExpression state1 `andThen` \expr state2 ->
+        eat TkRParenthesis state2 $ \state3 -> 
+        result expr state3
+    | otherwise = 
+        case nextToken state0 of
+            TkInteger value -> result (IntegerLiteral value) (advance state0)
+            TkBoolean value -> result (BooleanLiteral value) (advance state0)
+            TkChar value -> result (CharLiteral value) (advance state0)
+            TkString value -> result (StringLiteral value) (advance state0)
+            _ -> errorResult "Expected an expression" state0
 
 
 parseIdentifier :: Parser String
