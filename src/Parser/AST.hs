@@ -2,11 +2,11 @@ module Parser.AST where
 
 
 data Located a = Located a Int Int
-    deriving (Show)
+    deriving (Show, Eq)
 
 
 data Program = Program [Located Declaration]
-    deriving (Show)
+    deriving (Show, Eq)
 
 
 -- Declarations
@@ -14,17 +14,17 @@ data Program = Program [Located Declaration]
 data Declaration
     = VariableDecl String Type (Maybe Initializer)
     | FunctionDecl String ReturnType [Parameter] (Maybe Block)
-    deriving (Show)
+    deriving (Show, Eq)
 
 data Initializer
     = ExprInitializer Expression
     | ArrayInitializer [Initializer]
-    deriving (Show)
+    deriving (Show, Eq)
 
 data Parameter
     = PrimitiveParam String PrimitiveType
     | ArrayParam String Type
-    deriving (Show)
+    deriving (Show, Eq)
 
 
 -- Types
@@ -32,19 +32,19 @@ data Parameter
 data Type
     = Primitive PrimitiveType
     | ArrayType Expression Type
-    deriving (Show)
+    deriving (Show, Eq)
 
 data PrimitiveType
     = IntegerType
     | BooleanType
     | CharType
     | StringType
-    deriving (Show)
+    deriving (Show, Eq)
 
 data ReturnType
     = PrimitiveReturnType PrimitiveType
     | VoidType
-    deriving (Show)
+    deriving (Show, Eq)
 
 
 -- Statements
@@ -60,10 +60,10 @@ data Statement
     | PrintStatement [Expression]
     | ReturnStatement (Maybe Expression)
     | BlockStatement Block
-    deriving (Show)
+    deriving (Show, Eq)
 
 data Block = Block [Located Statement]
-    deriving (Show)
+    deriving (Show, Eq)
 
 
 -- Expressions
@@ -80,7 +80,7 @@ data Expression
     | CharLiteral Char
     | StringLiteral String
     | Variable String
-    deriving (Show)
+    deriving (Show, Eq)
 
 
 data BinaryOperator
@@ -98,15 +98,15 @@ data BinaryOperator
     | LessEqual
     | GreaterThan
     | GreaterEqual
-    deriving (Show)
+    deriving (Show, Eq)
 
 data UnaryOperator
     = Not
     | Negative
-    deriving (Show)
+    deriving (Show, Eq)
 
 data PostfixOperator
     = Increment
     | Decrement
-    deriving (Show)
+    deriving (Show, Eq)
     

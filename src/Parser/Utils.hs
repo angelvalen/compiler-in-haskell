@@ -5,7 +5,7 @@ import Scanner.Token
 import Parser.AST
 
 data ParseError = ParseError String Int Int
-    deriving (Show)
+    deriving (Show, Eq)
 
 type ParserState = ([LocatedToken], [ParseError])
 

@@ -204,8 +204,11 @@ parseForStatement state0 =
 parsePrintStatement :: Parser Statement
 parsePrintStatement state0 =  
     parseList TkComma TkSemicolon parseExpression state0 `andThen` \exprs state1 ->
-    eat TkSemicolon state1 $ \state2 ->
-    result (PrintStatement exprs) state2
+    case exprs of
+        [] -> errorResult "Expected an expression" state1
+        _ -> 
+            eat TkSemicolon state1 $ \state2 -> 
+            result (PrintStatement exprs) state2
     
 
 parseReturnStatement :: Parser Statement
