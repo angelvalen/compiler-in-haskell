@@ -4,18 +4,7 @@ module TestScanner where
 import Scanner.Scanner
 import Scanner.Token
 import ExpectedScanner
-
-assertEqual :: (Eq a, Show a) => String -> a -> a -> IO ()
-assertEqual name expected actual =
-    if expected == actual
-        then putStrLn ("[PASS] " ++ name)
-        else putStrLn ("[FAIL] " ++ name ++ "\nExpected: " ++ show expected ++ "\nActual:   " ++ show actual)
-
-
-getTokensType :: String -> [Token]
-getTokensType source = map getType tokens
-    where (tokens, _) = scan source
-          getType (LocatedToken token _ _) = token
+import TestUtils
 
 
 -- Test all
