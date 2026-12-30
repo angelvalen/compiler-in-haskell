@@ -353,7 +353,7 @@ parsePrimary :: Parser Expression
 parsePrimary state0
     | nextIs (TkIdentifier "") state0 = 
         parseIdentifier state0 `andThen` \name state1 ->
-        result (Variable name) state1
+        result (Variable name Nothing) state1
     | nextIs TkLParenthesis state0 =
         eat TkLParenthesis state0 $ \state1 ->
         parseExpression state1 `andThen` \expr state2 ->

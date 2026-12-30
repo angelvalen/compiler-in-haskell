@@ -1,9 +1,7 @@
 module ExpectedParser where
 
-
 import Parser.AST
 import Parser.Utils
-
 
 -- Shorthands
 
@@ -19,6 +17,9 @@ local name varType initial = DeclStatement (VariableDecl name varType initial)
 intF :: String -> [Parameter] -> Maybe Block -> Declaration
 intF name = FunctionDecl name (PrimitiveReturnType IntegerType)
 
+var :: String -> Expression
+var s = Variable s Nothing
+
 
 -- basic.src
 
@@ -31,19 +32,19 @@ expectedBasicProgram = (Program
           Located (local "i" int Nothing) 5 5,
           Located (local "sum" int (value (IntegerLiteral 0))) 6 5,
           Located (ForStatement
-            (Just (Assignment (Variable "i") (IntegerLiteral 1)))
-            (Just (BinaryExpression LessEqual (Variable "i") (Variable "limit")))
-            (Just (PostfixExpression Increment (Variable "i")))
+            (Just (Assignment (var "i") (IntegerLiteral 1)))
+            (Just (BinaryExpression LessEqual (var "i") (var "limit")))
+            (Just (PostfixExpression Increment (var "i")))
             (Block
                 [
-                  Located (ExprStatement (Assignment (Variable "sum")
-                    (BinaryExpression Plus (Variable "sum") (Variable "i")))) 8 9
+                  Located (ExprStatement (Assignment (var "sum")
+                    (BinaryExpression Plus (var "sum") (var "i")))) 8 9
                 ])) 7 5,
-          Located (IfStatement (BinaryExpression GreaterThan (Variable "sum") (IntegerLiteral 10))
+          Located (IfStatement (BinaryExpression GreaterThan (var "sum") (IntegerLiteral 10))
             (Block
                 [
                   Located (PrintStatement
-                    [StringLiteral "sum: ", Variable "sum", StringLiteral "\\n"]) 11 9
+                    [StringLiteral "sum: ", var "sum", StringLiteral "\\n"]) 11 9
                 ])
             (Just (Block
                 [ Located (PrintStatement [StringLiteral "small\\n"]) 13 9 ]))) 10 5,
@@ -80,16 +81,16 @@ total = intF "total"
           Located (local "i" int Nothing) 9 5,
           Located (local "acc" int (value (IntegerLiteral 0))) 10 5,
           Located (ForStatement
-            (Just (Assignment (Variable "i") (IntegerLiteral 0)))
-            (Just (BinaryExpression LessThan (Variable "i") (Variable "n")))
-            (Just (PostfixExpression Increment (Variable "i")))
+            (Just (Assignment (var "i") (IntegerLiteral 0)))
+            (Just (BinaryExpression LessThan (var "i") (var "n")))
+            (Just (PostfixExpression Increment (var "i")))
             (Block
                 [
-                  Located (ExprStatement (Assignment (Variable "acc")
-                    (BinaryExpression Plus (Variable "acc")
-                        (ArrayIndexing (Variable "values") (Variable "i"))))) 12 9
+                  Located (ExprStatement (Assignment (var "acc")
+                    (BinaryExpression Plus (var "acc")
+                        (ArrayIndexing (var "values") (var "i"))))) 12 9
                 ])) 11 5,
-          Located (ReturnStatement (Just (Variable "acc"))) 14 5
+          Located (ReturnStatement (Just (var "acc"))) 14 5
         ]))
 
 showFunction :: Declaration
@@ -99,12 +100,12 @@ showFunction = FunctionDecl "show" VoidType
         [
           Located (IfStatement
             (BinaryExpression Or
-                (BinaryExpression And (Variable "ok")
+                (BinaryExpression And (var "ok")
                     (UnaryExpression Not
-                        (BinaryExpression Equal (Variable "c") (CharLiteral 'x'))))
-                (BinaryExpression NotEqual (Variable "c") (CharLiteral '\n')))
+                        (BinaryExpression Equal (var "c") (CharLiteral 'x'))))
+                (BinaryExpression NotEqual (var "c") (CharLiteral '\n')))
             (Block
-                [ Located (PrintStatement [Variable "name", Variable "c", Variable "ok"]) 19 9 ])
+                [ Located (PrintStatement [var "name", var "c", var "ok"]) 19 9 ])
             Nothing) 18 5,
           Located (ReturnStatement Nothing) 21 5
         ]))
@@ -112,11 +113,11 @@ showFunction = FunctionDecl "show" VoidType
 fact :: Declaration
 fact = intF "fact" [PrimitiveParam "n" IntegerType] (Just (Block
     [
-      Located (IfStatement (BinaryExpression LessEqual (Variable "n") (IntegerLiteral 1))
+      Located (IfStatement (BinaryExpression LessEqual (var "n") (IntegerLiteral 1))
         (Block [ Located (ReturnStatement (Just (IntegerLiteral 1))) 26 9 ])
         Nothing) 25 5,
-      Located (ReturnStatement (Just (BinaryExpression Mult (Variable "n")
-        (FunctionCall (Variable "fact") [BinaryExpression Minus (Variable "n") (IntegerLiteral 1)])))) 28 5
+      Located (ReturnStatement (Just (BinaryExpression Mult (var "n")
+        (FunctionCall (var "fact") [BinaryExpression Minus (var "n") (IntegerLiteral 1)])))) 28 5
     ]))
 
 mainFunction :: Declaration
@@ -127,11 +128,11 @@ mainFunction = intF "main" [] (Just (Block
       Located (local "a" int Nothing) 33 5,
       Located (local "b" int Nothing) 34 5,
       -- a = b = -total(list, size) % 7 + 2 ^ 3 ^ 1 / 4;
-      Located (ExprStatement (Assignment (Variable "a") (Assignment (Variable "b")
+      Located (ExprStatement (Assignment (var "a") (Assignment (var "b")
         (BinaryExpression Plus
             (BinaryExpression Mod
                 (UnaryExpression Negative
-                    (FunctionCall (Variable "total") [Variable "list", Variable "size"]))
+                    (FunctionCall (var "total") [var "list", var "size"]))
                 (IntegerLiteral 7))
             (BinaryExpression Div
                 (BinaryExpression Exp (IntegerLiteral 2) (BinaryExpression Exp (IntegerLiteral 3) (IntegerLiteral 1)))
@@ -139,18 +140,18 @@ mainFunction = intF "main" [] (Just (Block
       Located (BlockStatement (Block
         [
           Located (local "flag" (Primitive BooleanType)
-            (value (BinaryExpression GreaterEqual (Variable "a") (Variable "b")))) 37 9,
+            (value (BinaryExpression GreaterEqual (var "a") (var "b")))) 37 9,
           Located (ExprStatement
-            (FunctionCall (Variable "show") [CharLiteral 'y', Variable "flag"])) 38 9
+            (FunctionCall (var "show") [CharLiteral 'y', var "flag"])) 38 9
         ])) 36 5,
       Located (ExprStatement (PostfixExpression Decrement gridElement)) 40 5,
       Located (ForStatement Nothing Nothing Nothing (Block
         [
-          Located (ReturnStatement (Just (FunctionCall (Variable "fact") [gridElement]))) 42 9
+          Located (ReturnStatement (Just (FunctionCall (var "fact") [gridElement]))) 42 9
         ])) 41 5
     ]))
   where
-    gridElement = ArrayIndexing (ArrayIndexing (Variable "grid") (IntegerLiteral 1)) (IntegerLiteral 0)
+    gridElement = ArrayIndexing (ArrayIndexing (var "grid") (IntegerLiteral 1)) (IntegerLiteral 0)
 
 
 -- syntax-error.src

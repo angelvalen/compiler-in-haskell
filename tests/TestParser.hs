@@ -1,6 +1,5 @@
 module TestParser where
 
-
 import Scanner.Token
 import Parser.AST
 import Parser.Parser
@@ -40,7 +39,7 @@ testLiterals :: IO ()
 testLiterals =
     assertEqual "Literals and identifiers"
         [ Just (IntegerLiteral 5), Just (BooleanLiteral True), Just (CharLiteral 'a')
-        , Just (StringLiteral "hi"), Just (Variable "x") ]
+        , Just (StringLiteral "hi"), Just (var "x") ]
         (map (parseAll parseExpression)
             [[TkInteger 5], [TkBoolean True], [TkChar 'a'], [TkString "hi"], [TkIdentifier "x"]])
 
@@ -60,7 +59,7 @@ testPrecedence = do
 
     -- a || b && c
     assertEqual "AND binds tighter than OR"
-        (Just (BinaryExpression Or (Variable "a") (BinaryExpression And (Variable "b") (Variable "c"))))
+        (Just (BinaryExpression Or (var "a") (BinaryExpression And (var "b") (var "c"))))
         (parseAll parseExpression [TkIdentifier "a", TkOr, TkIdentifier "b", TkAnd, TkIdentifier "c"])
 
 
@@ -68,17 +67,18 @@ testAssociativity :: IO ()
 testAssociativity = do
     -- a - b - c
     assertEqual "Subtraction is left associative"
-        (Just (BinaryExpression Minus (BinaryExpression Minus (Variable "a") (Variable "b")) (Variable "c")))
+        (Just (BinaryExpression Minus (BinaryExpression Minus (var "a") (var "b")) (var "c")))
         (parseAll parseExpression [TkIdentifier "a", TkMinus, TkIdentifier "b", TkMinus, TkIdentifier "c"])
 
     -- 2 ^ 3 ^ 2
     assertEqual "Exponentiation is right associative"
-        (Just (BinaryExpression Exp (IntegerLiteral 2) (BinaryExpression Exp (IntegerLiteral 3) (IntegerLiteral 2))))
+        (Just (BinaryExpression Exp (IntegerLiteral 2) (BinaryExpression Exp (IntegerLiteral 3) (IntegerLiteral 2)))
+        )
         (parseAll parseExpression [TkInteger 2, TkExp, TkInteger 3, TkExp, TkInteger 2])
 
     -- a = b = c
     assertEqual "Assignment is right associative"
-        (Just (Assignment (Variable "a") (Assignment (Variable "b") (Variable "c"))))
+        (Just (Assignment (var "a") (Assignment (var "b") (var "c"))))
         (parseAll parseExpression [TkIdentifier "a", TkAssign, TkIdentifier "b", TkAssign, TkIdentifier "c"])
 
 
@@ -86,13 +86,13 @@ testUnaryAndPostfix :: IO ()
 testUnaryAndPostfix = do
     -- -x ^ 2
     assertEqual "Unary binds tighter than exponentiation"
-        (Just (BinaryExpression Exp (UnaryExpression Negative (Variable "x")) (IntegerLiteral 2)))
+        (Just (BinaryExpression Exp (UnaryExpression Negative (var "x")) (IntegerLiteral 2)))
         (parseAll parseExpression [TkMinus, TkIdentifier "x", TkExp, TkInteger 2])
 
     -- f(1, x)[0]++
     assertEqual "Chained postfix operators"
         (Just (PostfixExpression Increment
-            (ArrayIndexing (FunctionCall (Variable "f") [IntegerLiteral 1, Variable "x"]) (IntegerLiteral 0))))
+            (ArrayIndexing (FunctionCall (var "f") [IntegerLiteral 1, var "x"]) (IntegerLiteral 0))))
         (parseAll parseExpression
             [ TkIdentifier "f", TkLParenthesis, TkInteger 1, TkComma, TkIdentifier "x", TkRParenthesis
             , TkLBracket, TkInteger 0, TkRBracket, TkIncrement ])
@@ -138,7 +138,7 @@ testStatements :: IO ()
 testStatements = do
     -- if (x) {} else {}
     assertEqual "If with else"
-        (Just (IfStatement (Variable "x") (Block []) (Just (Block []))))
+        (Just (IfStatement (var "x") (Block []) (Just (Block []))))
         (parseAll parseStatement
             [ TkIf, TkLParenthesis, TkIdentifier "x", TkRParenthesis, TkLBrace, TkRBrace
             , TkElse, TkLBrace, TkRBrace ])
@@ -152,7 +152,7 @@ testStatements = do
 
     -- print x, 1;
     assertEqual "Print list"
-        (Just (PrintStatement [Variable "x", IntegerLiteral 1]))
+        (Just (PrintStatement [var "x", IntegerLiteral 1]))
         (parseAll parseStatement [TkPrint, TkIdentifier "x", TkComma, TkInteger 1, TkSemicolon])
 
     -- { return; }

@@ -1,6 +1,9 @@
 module Parser.AST where
 
 
+type SymbolId = Integer
+
+
 data Located a = Located a Int Int
     deriving (Show, Eq)
 
@@ -79,7 +82,7 @@ data Expression
     | BooleanLiteral Bool
     | CharLiteral Char
     | StringLiteral String
-    | Variable String
+    | Variable String (Maybe SymbolId)
     deriving (Show, Eq)
 
 
