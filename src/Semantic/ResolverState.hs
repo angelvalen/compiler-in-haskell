@@ -3,6 +3,7 @@ module Semantic.ResolverState where
 
 import qualified Data.Map as Map
 import Parser.AST
+import Control.Monad.RWS (MonadState(state))
 
 
 data SKind = Local | Param | Global
@@ -14,7 +15,7 @@ data SType
     | String
     | Void
     | Array (Maybe Integer) SType
-    | Function [SType] SType
+    | Function [SType] SType Bool
     | Invalid
     deriving (Eq, Show)
 
@@ -33,6 +34,8 @@ data SemanticError = SemanticError String Int Int
 -- Stack of scope tables, symbool register, counter to generate unique IDs, errors found
 data ResolverState = ResolverState [Scope] SymbolRegister SymbolId [SemanticError]
 
+type Resolver a = a -> ResolverState -> (a, ResolverState)
+
 
 emptyResolverState :: ResolverState
 emptyResolverState = ResolverState [Map.empty] Map.empty 0 []
@@ -48,6 +51,12 @@ nextId (ResolverState _ _ n _) = n
 
 errors :: ResolverState -> [SemanticError]
 errors (ResolverState _ _ _ e) = e
+
+getName :: Symbol -> String
+getName (Symbol _ _ name _ _) = name
+
+getType :: Symbol -> SType
+getType (Symbol _ t _ _ _) = t
 
 
 addError :: String -> Int -> Int -> ResolverState -> ResolverState
@@ -81,12 +90,41 @@ deduceKind state
     | otherwise = Local
 
 
-scopeBind :: String -> Symbol -> ResolverState -> ResolverState
-scopeBind _ _ (ResolverState [] _ _ _) = error "No scopes to bind"
-scopeBind name symbol (ResolverState (scope:rest) register nextId errors) =
-    let newScopes = (Map.insert name nextId scope):rest
-        newRegister = Map.insert nextId symbol register
-    in ResolverState newScopes newRegister nextId errors
+scopeBind :: Symbol -> ResolverState -> ResolverState
+scopeBind _ (ResolverState [] _ _ _) = error "No scopes to bind"
+scopeBind symbol (ResolverState (scope:rest) register nextId errors) =
+    let name = getName symbol
+    in case Map.lookup name scope of 
+
+        -- No previous declaration
+        Nothing ->
+            let newScopes = (Map.insert name nextId scope):rest
+                newRegister = Map.insert nextId symbol register
+            in ResolverState newScopes newRegister (nextId + 1) errors
+
+        Just prevId ->
+            let Just prevSymbol = Map.lookup prevId register
+            in case rebindingPrototype symbol prevSymbol of
+
+                -- Allow redeclaration after function prototypes
+                True -> 
+                    let newRegister = Map.insert prevId symbol register
+                    in ResolverState (scope:rest) newRegister nextId errors
+
+                False -> 
+                    let (prevL, prevC) = getPos prevSymbol
+                        msg = name ++ " is already declared in this scope (previously declared at " ++ show prevL ++ ":" ++ show prevC ++ ")." 
+                        (line, col) = getPos symbol
+                        state = (ResolverState (scope:rest) register nextId errors)
+                    in addError msg line col state
+
+
+rebindingPrototype :: Symbol -> Symbol -> Bool
+rebindingPrototype 
+    (Symbol _ (Function newParams newRType _) _ _ _)
+    (Symbol _ (Function oldParams oldRType True) _ _ _) =
+        newParams == oldParams && newRType == oldRType
+rebindingPrototype _ _ = False
 
 
 scopeLookupCurrent :: String -> ResolverState -> Maybe (SymbolId, Symbol)
@@ -135,9 +173,12 @@ fromParameter :: Parameter -> SType
 fromParameter (PrimitiveParam _ primitive) = fromPrimitive primitive
 fromParameter (ArrayParam _ element) = Array Nothing (fromType element)
 
-fromFunction :: ReturnType -> [Parameter] -> SType
-fromFunction returnType parameters =
-    Function (map fromParameter parameters) (fromReturnType returnType)
+fromFunction :: ReturnType -> [Parameter] -> Maybe Block -> SType
+fromFunction returnType parameters maybeBlock =
+    let prototype = case maybeBlock of
+            Nothing -> True
+            _ -> False
+    in Function (map fromParameter parameters) (fromReturnType returnType) prototype
 
 -- Can a value of type 'actual' be passed where 'expected' is required?
 compatible :: SType -> SType -> Bool
@@ -146,3 +187,18 @@ compatible _ Invalid = True
 compatible (Array size element) (Array size' element') =
     (size == Nothing || size == size') && compatible element element'
 compatible expected actual = expected == actual
+
+
+scoped :: Resolver a -> Resolver a
+scoped resolver node state0 =
+    let (node', state1) = resolver node (scopeEnter state0)
+    in (node', scopeExit state1)
+
+
+resolveMaybe :: Resolver a -> Resolver (Maybe a)
+resolveMaybe = undefined
+
+
+resolveList :: Resolver a -> Resolver [a]
+resolveList = undefined
+
