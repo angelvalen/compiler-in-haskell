@@ -3,7 +3,6 @@ module Semantic.ResolverState where
 
 import qualified Data.Map as Map
 import Parser.AST
-import Control.Monad.RWS (MonadState(state))
 
 
 data SKind = Local | Param | Global
@@ -137,14 +136,12 @@ scopeLookupCurrent name (ResolverState (scope:rest) register _ _) =
             in Just (id, symbol)
 
 
-scopeLookup :: String -> ResolverState -> Maybe (SymbolId, Symbol)
+scopeLookup :: String -> ResolverState -> Maybe SymbolId
 scopeLookup name (ResolverState [] _ _ _) = Nothing
 scopeLookup name (ResolverState (scope:rest) register n e) = 
     case Map.lookup name scope of
         Nothing -> scopeLookup name (ResolverState rest register n e)
-        Just id ->  
-            let Just symbol = Map.lookup id register
-            in Just (id, symbol)
+        Just varId -> Just varId
 
 
 getPos :: Symbol -> (Int, Int)
